@@ -1232,3 +1232,8 @@
 .policy-contact { list-style: none; margin-left: 0; }
 .policy-contact li::marker { content: ""; }
 .policy-contact li { padding-left: 0; }
+
+/* 404 page: buttons sit inside .policy, whose link colour would override them. */
+.notfound-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem; }
+.policy .notfound-actions a,
+.policy .notfound-actions a:hover { color: #fff; border-bottom: 0; }
