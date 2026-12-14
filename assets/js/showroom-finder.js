@@ -3,8 +3,8 @@ const SHOWROOMS = [
   {
     name: 'Behala',
     addr: 'No. 1 Sourin Roy Road, Behala Tram Depot, Kolkata 700 034',
-    phone: 'tel:+919051812244',
-    phoneDisp: '9051 812 244',
+    phone: 'tel:+919836582244',
+    phoneDisp: '9836 582 244',
     map: 'https://maps.app.goo.gl/iRh3nUxtouPiHkSj9?g_st=iw',
     wa: 'https://wa.me/917003364494?text=Hi%20Fairdeal%20Behala',
     embed: 'https://maps.google.com/maps?q=Fairdeal+International+1+Sourin+Roy+Road+Behala+Tram+Depot+Kolkata+700034&z=17&output=embed',

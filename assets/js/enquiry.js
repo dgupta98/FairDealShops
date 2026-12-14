@@ -15,13 +15,20 @@ import {
 const SHEETS_ENDPOINT = 'https://script.google.com/macros/s/AKfycby2-NnARyFvb3C8QZNXPm17roXd8AR9CT8xz_QtRIZ0Uupw2VWWuwVitzBNOYF1rU3kZQ/exec';
 const WHATSAPP_NUMBER = '917003364494';
 
+const SECOND_MS = 1000;
+const MINUTE_MS = 60 * SECOND_MS;
+const HOUR_MS = 60 * MINUTE_MS;
+const THROTTLE_STORAGE_KEY = 'fd-enquiry-sent';
+const MIN_GAP_BETWEEN_ENQUIRIES_MS = 30 * SECOND_MS;
+const MAX_ENQUIRIES_PER_HOUR = 5;
+
 const THROTTLE = createThrottle({
   storage: safeLocalStorage(),
   now: () => Date.now(),
-  key: 'fd-enquiry-sent',
-  minIntervalMs: 30 * 1000,
-  maxPerWindow: 5,
-  windowMs: 60 * 60 * 1000,
+  key: THROTTLE_STORAGE_KEY,
+  minIntervalMs: MIN_GAP_BETWEEN_ENQUIRIES_MS,
+  maxPerWindow: MAX_ENQUIRIES_PER_HOUR,
+  windowMs: HOUR_MS,
 });
 
 const pageLoadedAt = Date.now();
@@ -30,22 +37,23 @@ function safeLocalStorage() {
   try {
     return window.localStorage;
   } catch {
+    // Some privacy modes throw on access; throttling is then skipped, the form still works.
     return { getItem: () => null, setItem: () => {} };
   }
 }
 
-const valueOf = (id) => document.getElementById(id)?.value ?? '';
+const fieldValue = (id) => document.getElementById(id)?.value ?? '';
 
 function readForm() {
   return {
-    name: sanitizeText(valueOf('fname'), FIELD_LIMITS.name),
-    phoneRaw: sanitizeText(valueOf('fphone'), FIELD_LIMITS.phone),
-    email: sanitizeText(valueOf('femail'), FIELD_LIMITS.email),
-    product: sanitizeText(valueOf('fproduct'), FIELD_LIMITS.product),
-    showroom: sanitizeText(valueOf('fshowroom'), FIELD_LIMITS.showroom),
-    message: sanitizeText(valueOf('fmessage'), FIELD_LIMITS.message),
+    name: sanitizeText(fieldValue('fname'), FIELD_LIMITS.name),
+    phoneRaw: sanitizeText(fieldValue('fphone'), FIELD_LIMITS.phone),
+    email: sanitizeText(fieldValue('femail'), FIELD_LIMITS.email),
+    product: sanitizeText(fieldValue('fproduct'), FIELD_LIMITS.product),
+    showroom: sanitizeText(fieldValue('fshowroom'), FIELD_LIMITS.showroom),
+    message: sanitizeText(fieldValue('fmessage'), FIELD_LIMITS.message),
     authorize: document.getElementById('fauthorize')?.checked === true,
-    honeypot: valueOf('fwebsite'),
+    honeypot: fieldValue('fwebsite'),
   };
 }
 
@@ -89,7 +97,10 @@ function postToSheet(payload) {
     mode: 'no-cors',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify(payload),
-  }).catch(() => {});
+  }).catch((error) => {
+    // The visitor still reaches us on WhatsApp, so only log the lost Sheet row.
+    console.warn('Enquiry could not be saved to the Sheet:', error);
+  });
 }
 
 function whatsappText(form, phone) {
@@ -102,7 +113,7 @@ function whatsappText(form, phone) {
 }
 
 function minutesUntil(ms) {
-  const minutes = Math.ceil(ms / 60000);
+  const minutes = Math.ceil(ms / MINUTE_MS);
   return minutes <= 1 ? 'a minute' : `${minutes} minutes`;
 }
 

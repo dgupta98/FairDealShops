@@ -28,6 +28,9 @@ var CONFIG = {
   COLUMNS: ['submittedAt', 'name', 'phone', 'email', 'product', 'showroom', 'message', 'authorize'],
   FIELD_LIMITS: { name: 80, phone: 20, email: 120, product: 80, showroom: 40, message: 1000, source: 60, page: 200 },
   MAX_BODY_CHARS: 5000,
+  MIN_PHONE_DIGITS: 10,
+  MAX_PHONE_DIGITS: 13,
+  MAX_CONSECUTIVE_NEWLINES: 2,
   PER_PHONE_LIMIT: 3,
   PER_PHONE_WINDOW_SECONDS: 600,
   GLOBAL_LIMIT: 30,
@@ -51,7 +54,7 @@ function doPost(e) {
 
     return recordEntry_(entry) ? respond_('ok') : respond_('rejected', 'rate_limited');
   } catch (err) {
-    console.error(err);
+    console.error('Enquiry not saved: ' + (err && err.stack ? err.stack : err));
     return respond_('error', 'server_error');
   }
 }
@@ -92,7 +95,7 @@ function sanitize_(value, maxLen) {
     .replace(/\r\n?/g, '\n')
     .replace(/\t/g, ' ')
     .replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, '')
-    .replace(/\n{3,}/g, '\n\n')
+    .replace(new RegExp('\\n{' + (CONFIG.MAX_CONSECUTIVE_NEWLINES + 1) + ',}', 'g'), repeat_('\n', CONFIG.MAX_CONSECUTIVE_NEWLINES))
     .trim()
     .slice(0, maxLen);
 }
@@ -101,7 +104,7 @@ function sanitize_(value, maxLen) {
 function normalizePhone_(value) {
   if (!/^\+?[\d\s\-().]+$/.test(value)) return '';
   var digits = value.replace(/\D/g, '');
-  if (digits.length < 10 || digits.length > 13) return '';
+  if (digits.length < CONFIG.MIN_PHONE_DIGITS || digits.length > CONFIG.MAX_PHONE_DIGITS) return '';
   return (value.charAt(0) === '+' ? '+' : '') + digits;
 }
 
@@ -110,12 +113,14 @@ function escapeForSheet_(value) {
   return FORMULA_TRIGGERS.indexOf(value.charAt(0)) !== -1 ? "'" + value : value;
 }
 
-/** Under one script lock: check the rate limits, then append. False if limited. */
+/** Under one script lock: check the rate limits, count, then append. False if limited. */
 function recordEntry_(entry) {
   var lock = LockService.getScriptLock();
   lock.waitLock(CONFIG.LOCK_WAIT_MS);
   try {
-    if (!withinRateLimits_(entry.phone)) return false;
+    if (isRateLimited_(entry.phone)) return false;
+
+    countSubmission_(entry.phone);
     appendRow_(entry);
     return true;
   } finally {
@@ -123,23 +128,45 @@ function recordEntry_(entry) {
   }
 }
 
-/** Counts submissions in CacheService; true if this one is allowed. Call under the lock. */
-function withinRateLimits_(phone) {
+function phoneCacheKey_(phone) {
+  return 'phone:' + phone;
+}
+
+function globalCacheKey_() {
+  return 'global:' + Math.floor(Date.now() / (CONFIG.GLOBAL_WINDOW_SECONDS * 1000));
+}
+
+function cachedCount_(cache, key) {
+  return Number(cache.get(key) || 0);
+}
+
+/** Query only: has this phone, or the whole site, hit its limit? */
+function isRateLimited_(phone) {
   var cache = CacheService.getScriptCache();
-  var phoneKey = 'phone:' + phone;
-  var minuteKey = 'global:' + Math.floor(Date.now() / (CONFIG.GLOBAL_WINDOW_SECONDS * 1000));
-  var phoneCount = Number(cache.get(phoneKey) || 0);
-  var globalCount = Number(cache.get(minuteKey) || 0);
-  if (phoneCount >= CONFIG.PER_PHONE_LIMIT || globalCount >= CONFIG.GLOBAL_LIMIT) return false;
-  cache.put(phoneKey, String(phoneCount + 1), CONFIG.PER_PHONE_WINDOW_SECONDS);
-  cache.put(minuteKey, String(globalCount + 1), CONFIG.GLOBAL_WINDOW_SECONDS * 2);
-  return true;
+
+  return cachedCount_(cache, phoneCacheKey_(phone)) >= CONFIG.PER_PHONE_LIMIT
+    || cachedCount_(cache, globalCacheKey_()) >= CONFIG.GLOBAL_LIMIT;
+}
+
+/** Command only: add this submission to both counters. */
+function countSubmission_(phone) {
+  var cache = CacheService.getScriptCache();
+  var phoneKey = phoneCacheKey_(phone);
+  var globalKey = globalCacheKey_();
+
+  cache.put(phoneKey, String(cachedCount_(cache, phoneKey) + 1), CONFIG.PER_PHONE_WINDOW_SECONDS);
+  // Twice the window, so the key outlives the minute it counts.
+  cache.put(globalKey, String(cachedCount_(cache, globalKey) + 1), CONFIG.GLOBAL_WINDOW_SECONDS * 2);
 }
 
 function appendRow_(entry) {
   var sheet = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID).getSheetByName(CONFIG.SHEET_NAME);
   if (!sheet) throw new Error('Sheet tab "' + CONFIG.SHEET_NAME + '" not found');
   sheet.appendRow(CONFIG.COLUMNS.map(function (column) { return escapeForSheet_(entry[column]); }));
+}
+
+function repeat_(text, times) {
+  return new Array(times + 1).join(text);
 }
 
 function respond_(status, reason) {

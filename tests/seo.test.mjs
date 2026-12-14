@@ -106,3 +106,11 @@ test('showroom finder "Get Directions" opens the exact Google Business profile',
   assert.ok(!js.includes('/maps/search/'), 'no generic Maps search links remain');
   assert.match(html, /id="sfMap" href="https:\/\/maps\.app\.goo\.gl\//, 'initial Behala link unchanged');
 });
+
+test('Behala uses its current phone line, 9836 582 244 (old 9051 812 244 is dead)', () => {
+  for (const file of ['index.html', 'assets/js/showroom-finder.js']) {
+    const text = read(file);
+    assert.ok(!/9051\s?812\s?244|919051812244|90518-12244/.test(text), `${file} still has the old Behala number`);
+    assert.ok(text.includes('919836582244'), `${file} missing the new Behala tel: link`);
+  }
+});
