@@ -37,9 +37,11 @@ function restartKenBurns() {
 function go(n) {
   slides[idx].classList.remove('active');
   dots[idx]?.classList.remove('active');
+  dots[idx]?.removeAttribute('aria-current');
   idx = (n + slides.length) % slides.length;
   slides[idx].classList.add('active');
   dots[idx]?.classList.add('active');
+  dots[idx]?.setAttribute('aria-current', 'true');
   restartKenBurns();
   restartProgress();
 }
@@ -54,7 +56,9 @@ function stop() {
   if (progressEl) progressEl.classList.remove('run');
 }
 
-window.goSlide = (n) => { go(n); start(); };
+dots.forEach((dot) => {
+  dot.addEventListener('click', () => { go(Number(dot.dataset.slide)); start(); });
+});
 
 const hasHover = matchMedia('(hover: hover)').matches;
 

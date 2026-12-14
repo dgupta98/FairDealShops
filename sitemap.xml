@@ -2,24 +2,24 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
-    <loc>https://fairdealinternational.in/</loc>
-    <lastmod>2026-06-02</lastmod>
+    <loc>https://fairdealshop.in/</loc>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
-      <image:loc>https://fairdealinternational.in/assets/img/ui/og-image.png</image:loc>
+      <image:loc>https://fairdealshop.in/assets/img/ui/og-image.png</image:loc>
       <image:title>Fairdeal International — Kolkata's Trusted Electronics &amp; Home Appliance Store Since 1966</image:title>
     </image:image>
   </url>
   <url>
-    <loc>https://fairdealinternational.in/privacy-policy.html</loc>
-    <lastmod>2026-06-02</lastmod>
+    <loc>https://fairdealshop.in/privacy-policy.html</loc>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://fairdealinternational.in/terms.html</loc>
-    <lastmod>2026-06-02</lastmod>
+    <loc>https://fairdealshop.in/terms.html</loc>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.4</priority>
   </url>

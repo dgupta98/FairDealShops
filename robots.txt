@@ -3,4 +3,4 @@ Allow: /
 Disallow: /assets/img/raw/
 Disallow: /*.json$
 
-Sitemap: https://fairdealinternational.in/sitemap.xml
+Sitemap: https://fairdealshop.in/sitemap.xml
